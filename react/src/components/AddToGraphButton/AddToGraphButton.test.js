@@ -14,13 +14,11 @@ const createTestStore = (nodeIds = []) =>
     preloadedState: { nodesSlice: { originNodeIds: nodeIds } },
   });
 
-const renderButton = (store) =>
+const renderButton = (store, ui = <AddToGraphButton nodeId={NODE_ID} />) =>
   render(
     <Provider store={store}>
       <MemoryRouter>
-        <ToastProvider>
-          <AddToGraphButton nodeId={NODE_ID} />
-        </ToastProvider>
+        <ToastProvider>{ui}</ToastProvider>
       </MemoryRouter>
     </Provider>,
   );
@@ -62,5 +60,16 @@ describe("AddToGraphButton", () => {
     fireEvent.click(screen.getByRole("button", { name: /remove as origin/i }));
 
     expect(screen.queryByText("Added as origin.")).not.toBeInTheDocument();
+  });
+
+  it("passes extra props to the button", () => {
+    renderButton(
+      createTestStore([]),
+      <AddToGraphButton nodeId={NODE_ID} tabIndex={-1} aria-hidden />,
+    );
+
+    const button = document.querySelector(".add-to-graph-button");
+    expect(button).toHaveAttribute("tabindex", "-1");
+    expect(button).toHaveAttribute("aria-hidden", "true");
   });
 });

@@ -2,7 +2,7 @@ import SearchAnnouncement from "components/SearchAnnouncement";
 import SearchResultsTable from "components/SearchResultsTable";
 import { GraphContext } from "contexts";
 import { useSearch } from "hooks";
-import { useContext } from "react";
+import { useContext, useId } from "react";
 import { useNavigate } from "react-router-dom";
 
 // Material Symbols "search", exported from Figma (683:5597). Fill follows the
@@ -35,6 +35,11 @@ const SearchBarView = ({ placeholder, search }) => {
   } = search;
   const navigate = useNavigate();
   const shouldDropdownBeVisible = isOpen && query.trim() !== "";
+  // WAI-ARIA combobox with a listbox popup:
+  // https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
+  const listboxId = useId();
+  const optionId = (index) => `${listboxId}-option-${index}`;
+  const expanded = shouldDropdownBeVisible && results.length > 0;
 
   // Enter opens the highlighted result, or the first one if none is highlighted.
   const handleKeyDown = (e) => {
@@ -57,6 +62,14 @@ const SearchBarView = ({ placeholder, search }) => {
         <div className="search-input-wrapper">
           <input
             type="text"
+            role="combobox"
+            aria-label="Search"
+            aria-expanded={expanded}
+            aria-controls={expanded ? listboxId : undefined}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              expanded && highlightedIndex >= 0 ? optionId(highlightedIndex) : undefined
+            }
             className="search-input"
             placeholder={placeholder}
             value={query}
@@ -73,6 +86,8 @@ const SearchBarView = ({ placeholder, search }) => {
             isLoading={isLoading}
             error={error}
             highlightedIndex={highlightedIndex}
+            listboxId={listboxId}
+            optionId={optionId}
           />
         </div>
       </div>
