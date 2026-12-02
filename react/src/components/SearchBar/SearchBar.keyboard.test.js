@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import SearchBar from "./SearchBar";
 
-jest.mock("../AddToGraphButton", () => () => null);
+const mockAdd = jest.fn();
+jest.mock("../AddToGraphButton", () => ({
+  __esModule: true,
+  default: () => null,
+  useOriginNodes: () => ({ add: mockAdd }),
+}));
 
 const results = Array.from({ length: 25 }, (_, i) => ({ _id: `CL/${i}`, label: `cell ${i}` }));
 
@@ -39,6 +44,7 @@ const row = (name) => screen.getByText(name).closest(".result-item-row-link");
 
 describe("SearchBar keyboard navigation", () => {
   beforeEach(() => {
+    mockAdd.mockReset();
     Element.prototype.scrollIntoView = jest.fn();
   });
 
@@ -103,6 +109,8 @@ describe("SearchBar keyboard navigation", () => {
     expect(input()).toHaveAttribute("aria-autocomplete", "list");
     expect(input()).toHaveAttribute("aria-controls", listbox.id);
     expect(screen.getAllByRole("option")).toHaveLength(20);
+    expect(input()).toHaveAccessibleDescription(/Shift\+Enter adds it to the graph/);
+    expect(input()).toHaveAttribute("aria-keyshortcuts", "Shift+Enter");
     expect(input()).toHaveAccessibleName("Search");
   });
 
@@ -132,5 +140,29 @@ describe("SearchBar keyboard navigation", () => {
     expect(actions.querySelector("a")).toHaveAttribute("tabindex", "-1");
     expect(screen.getByRole("option", { name: "cell 0" })).not.toContainElement(actions);
     expect(screen.getByRole("listbox")).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("adds the highlighted result to the graph on Shift+Enter and stays open", () => {
+    const { search } = renderBar({ highlightedIndex: 3 });
+    press("Enter", { shiftKey: true });
+    expect(mockAdd).toHaveBeenCalledWith("CL/3");
+    expect(path()).toBe("/");
+    expect(search.setIsOpen).not.toHaveBeenCalled();
+  });
+
+  it("adds the first result on Shift+Enter when none is highlighted", () => {
+    renderBar();
+    press("Enter", { shiftKey: true });
+    expect(mockAdd).toHaveBeenCalledWith("CL/0");
+  });
+
+  it.each([
+    ["loading", { isLoading: true }, {}],
+    ["closed", { isOpen: false }, {}],
+    ["composing text (IME)", {}, { isComposing: true }],
+  ])("ignores Shift+Enter while %s", (_, overrides, init) => {
+    renderBar(overrides);
+    press("Enter", { shiftKey: true, ...init });
+    expect(mockAdd).not.toHaveBeenCalled();
   });
 });

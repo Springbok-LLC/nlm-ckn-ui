@@ -14,6 +14,12 @@ jest.mock("components/SearchResultsTable/SearchResultsTable", () => () => (
   <div data-testid="search-results-table" />
 ));
 
+// SearchBar's Shift+Enter needs Redux and the toast; this test renders neither.
+jest.mock("components/AddToGraphButton", () => ({
+  ...jest.requireActual("components/AddToGraphButton"),
+  useOriginNodes: () => ({ add: jest.fn() }),
+}));
+
 const renderHeader = (initialEntries = ["/"]) =>
   render(
     <MemoryRouter initialEntries={initialEntries}>
