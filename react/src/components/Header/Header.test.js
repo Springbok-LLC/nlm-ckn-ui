@@ -16,6 +16,7 @@ jest.mock("components/SearchResultsTable/SearchResultsTable", () => () => (
 
 // SearchBar's Shift+Enter needs Redux and the toast; this test renders neither.
 jest.mock("components/AddToGraphButton", () => ({
+  __esModule: true,
   ...jest.requireActual("components/AddToGraphButton"),
   useOriginNodes: () => ({ add: jest.fn() }),
 }));
