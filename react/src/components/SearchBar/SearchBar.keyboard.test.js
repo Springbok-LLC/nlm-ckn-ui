@@ -40,7 +40,7 @@ const renderBar = (overrides = {}) => {
 const input = () => screen.getByRole("combobox");
 const press = (key, init) => fireEvent.keyDown(input(), { key, ...init });
 const path = () => screen.getByTestId("path").textContent;
-const row = (name) => screen.getByText(name).closest(".result-item-row-link");
+const row = (name) => screen.getByRole("option", { name }).closest(".result-item-row-link");
 
 describe("SearchBar keyboard navigation", () => {
   beforeEach(() => {
@@ -94,12 +94,12 @@ describe("SearchBar keyboard navigation", () => {
 
   it("shows rows past the first page once the highlight reaches them, and keeps them", () => {
     const { update } = renderBar();
-    expect(screen.queryByText("cell 24")).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "cell 24" })).not.toBeInTheDocument();
     update({ highlightedIndex: 24 });
     expect(row("cell 24")).toHaveClass("highlighted");
     expect(Element.prototype.scrollIntoView.mock.instances).toEqual([row("cell 24")]);
     update({ highlightedIndex: 0 });
-    expect(screen.getByText("cell 24")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "cell 24" })).toBeInTheDocument();
   });
 
   it("is a combobox that controls a listbox of options", () => {
@@ -164,5 +164,11 @@ describe("SearchBar keyboard navigation", () => {
     renderBar(overrides);
     press("Enter", { shiftKey: true, ...init });
     expect(mockAdd).not.toHaveBeenCalled();
+  });
+
+  it("marks the query in each result's label", () => {
+    renderBar({ query: "cell 1" });
+    expect(row("cell 1").querySelector("mark")).toHaveTextContent("cell 1");
+    expect(row("cell 0").querySelector("mark")).toHaveTextContent("cell");
   });
 });
