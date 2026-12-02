@@ -8,8 +8,9 @@ import { useToast } from "../Toast";
  * It displays an icon-only state by default, with option for text passed in props.
  * @param {string} nodeId - The ID of the node this button controls.
  * @param {string} [text] - Optional text to display next to the icon.
+ * Other props (e.g. tabIndex) go to the button.
  */
-const AddToGraphButton = ({ nodeId, text }) => {
+const AddToGraphButton = ({ nodeId, text, ...buttonProps }) => {
   const dispatch = useDispatch();
   const { showToast } = useToast();
   // Select the list of node IDs from slice.
@@ -36,6 +37,7 @@ const AddToGraphButton = ({ nodeId, text }) => {
 
   return (
     <button
+      {...buttonProps}
       type="button"
       className={buttonClass}
       onClick={handleToggle}
