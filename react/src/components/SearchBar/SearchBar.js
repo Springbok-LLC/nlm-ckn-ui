@@ -1,3 +1,4 @@
+import { useOriginNodes } from "components/AddToGraphButton";
 import SearchAnnouncement from "components/SearchAnnouncement";
 import SearchResultsTable from "components/SearchResultsTable";
 import { GraphContext } from "contexts";
@@ -34,14 +35,17 @@ const SearchBarView = ({ placeholder, search }) => {
     containerRef,
   } = search;
   const navigate = useNavigate();
+  const { add } = useOriginNodes();
   const shouldDropdownBeVisible = isOpen && query.trim() !== "";
   // WAI-ARIA combobox with a listbox popup:
   // https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
   const listboxId = useId();
+  const hintId = useId();
   const optionId = (index) => `${listboxId}-option-${index}`;
   const expanded = shouldDropdownBeVisible && results.length > 0;
 
-  // Enter opens the highlighted result, or the first one if none is highlighted.
+  // Enter opens the highlighted result, or the first one if none is highlighted;
+  // Shift+Enter adds that result to the graph and leaves the dropdown open.
   const handleKeyDown = (e) => {
     if (e.key !== "Enter") {
       handleSearchKeyDown(e);
@@ -52,6 +56,10 @@ const SearchBarView = ({ placeholder, search }) => {
     const selected = results[Math.max(highlightedIndex, 0)];
     if (!selected) return;
     e.preventDefault();
+    if (e.shiftKey) {
+      add(selected._id);
+      return;
+    }
     setIsOpen(false);
     navigate(`/collections/${selected._id}`);
   };
@@ -70,6 +78,8 @@ const SearchBarView = ({ placeholder, search }) => {
             aria-activedescendant={
               expanded && highlightedIndex >= 0 ? optionId(highlightedIndex) : undefined
             }
+            aria-describedby={hintId}
+            aria-keyshortcuts="Shift+Enter"
             className="search-input"
             placeholder={placeholder}
             value={query}
@@ -79,6 +89,9 @@ const SearchBarView = ({ placeholder, search }) => {
           />
           <SearchIcon />
         </div>
+        <span id={hintId} className="visually-hidden">
+          Use the arrow keys to choose a result. Enter opens it; Shift+Enter adds it to the graph.
+        </span>
         <SearchAnnouncement query={query} results={results} isLoading={isLoading} error={error} />
         <div className={`search-results-dropdown ${shouldDropdownBeVisible ? "show" : ""}`}>
           <SearchResultsTable
