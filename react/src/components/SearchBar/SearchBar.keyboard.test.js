@@ -168,7 +168,9 @@ describe("SearchBar keyboard navigation", () => {
 
   it("marks the query in each result's label", () => {
     renderBar({ query: "cell 1" });
-    expect(row("cell 1").querySelector("mark")).toHaveTextContent("cell 1");
-    expect(row("cell 0").querySelector("mark")).toHaveTextContent("cell");
+    const marks = (name) => [...row(name).querySelectorAll("mark")].map((m) => m.textContent);
+    expect(marks("cell 1")).toEqual(["cell 1"]);
+    // "1" is too short to mark alone, so only "cell" is marked here.
+    expect(marks("cell 0")).toEqual(["cell"]);
   });
 });
