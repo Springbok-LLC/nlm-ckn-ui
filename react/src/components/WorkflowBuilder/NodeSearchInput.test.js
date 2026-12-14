@@ -21,6 +21,7 @@ jest.mock("hooks", () => ({
   useSearchCombobox: jest.requireActual("hooks/useSearchCombobox").useSearchCombobox,
 }));
 jest.mock("utils", () => ({
+  collectionBadgeStyle: jest.requireActual("utils/colors").collectionBadgeStyle,
   getBadges: () => [],
   getCollectionColor: () => "#336699",
   getCollectionDisplayName: (name) => name,

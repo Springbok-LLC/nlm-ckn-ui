@@ -524,6 +524,7 @@
 
 .origin-node-pill .pill-remove {
   background: none;
+  color: inherit;
   border: none;
   cursor: pointer;
   font-size: var(--font-size-base);
