@@ -3,7 +3,13 @@ import SearchAnnouncement from "components/SearchAnnouncement";
 import { DEFAULT_GRAPH_TYPE } from "constants/index";
 import { useSearch, useSearchCombobox } from "hooks";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { getCollectionColor, getCollectionDisplayName, getLabel, getMatchReason } from "utils";
+import {
+  collectionBadgeStyle,
+  getCollectionColor,
+  getCollectionDisplayName,
+  getLabel,
+  getMatchReason,
+} from "utils";
 
 const NodeSearchInput = ({ onSelectNode, existingNodeIds = [] }) => {
   const search = useSearch(DEFAULT_GRAPH_TYPE);
@@ -102,11 +108,7 @@ const NodeSearchInput = ({ onSelectNode, existingNodeIds = [] }) => {
                   >
                     <span
                       className="node-search-collection-badge"
-                      style={{
-                        backgroundColor: `${color}20`,
-                        borderColor: color,
-                        color: color,
-                      }}
+                      style={collectionBadgeStyle(color)}
                     >
                       {collectionName}
                     </span>
