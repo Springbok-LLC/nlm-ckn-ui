@@ -71,13 +71,14 @@ describe("NodeSearchInput", () => {
 
   it("adds by click or by Enter on the first result, but not a node already in the phase", () => {
     withResults();
-    const onSelectNode = jest.fn();
-    render(<NodeSearchInput onSelectNode={onSelectNode} existingNodeIds={["CL/2"]} />);
+    const add = jest.fn();
+    const { rerender } = render(<NodeSearchInput onSelectNode={add} existingNodeIds={["CL/2"]} />);
     fireEvent.click(screen.getByRole("option", { name: /B cell/ }));
-    expect(onSelectNode).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
     fireEvent.click(screen.getByRole("option", { name: /T cell/ }));
-    expect(onSelectNode.mock.calls).toEqual([["CL/1"], ["CL/1"]]);
+    rerender(<NodeSearchInput onSelectNode={add} existingNodeIds={["CL/1"]} />);
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    expect(add.mock.calls).toEqual([["CL/1"], ["CL/1"]]);
   });
 
   it("shows the failure message and no empty state when the search errored", () => {
