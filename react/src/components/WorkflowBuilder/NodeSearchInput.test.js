@@ -14,6 +14,7 @@ const mockSearch = {
   clearSearch: jest.fn(),
   handleKeyDown: jest.fn(),
 };
+const initialSearch = { ...mockSearch };
 
 jest.mock("hooks", () => ({
   useSearch: () => mockSearch,
@@ -26,16 +27,13 @@ jest.mock("utils", () => ({
 }));
 
 describe("NodeSearchInput", () => {
-  // jsdom has no scrollIntoView.
   beforeEach(() => {
     Element.prototype.scrollIntoView = jest.fn();
   });
 
   afterEach(() => {
     delete Element.prototype.scrollIntoView;
-    mockSearch.error = false;
-    mockSearch.results = [];
-    mockSearch.highlightedIndex = -1;
+    Object.assign(mockSearch, initialSearch);
   });
 
   const withResults = () => {
@@ -45,7 +43,7 @@ describe("NodeSearchInput", () => {
     ];
   };
 
-  it("is a combobox that keeps the highlighted option in view and marks nodes already in the phase", () => {
+  it("is a combobox whose options mark the nodes already in the phase", () => {
     withResults();
     mockSearch.highlightedIndex = 1;
     render(<NodeSearchInput onSelectNode={jest.fn()} existingNodeIds={["CL/2"]} />);
@@ -57,26 +55,29 @@ describe("NodeSearchInput", () => {
     expect(added).toHaveAttribute("aria-disabled", "false");
     expect(existing).toHaveAttribute("aria-disabled", "true");
     expect(existing).toHaveAttribute("aria-selected", "true");
-    expect(Element.prototype.scrollIntoView.mock.instances).toEqual([existing]);
   });
 
-  it("Enter adds the first result when none is highlighted", () => {
+  it("keeps the last results listed while loading, and scrolls to the highlight on reopening", () => {
     withResults();
-    const onSelectNode = jest.fn();
-    render(<NodeSearchInput onSelectNode={onSelectNode} />);
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
-    expect(onSelectNode).toHaveBeenCalledWith("CL/1");
+    Object.assign(mockSearch, { isOpen: false, isLoading: true, highlightedIndex: 1 });
+    const { rerender } = render(<NodeSearchInput onSelectNode={jest.fn()} />);
+    mockSearch.isOpen = true;
+    rerender(<NodeSearchInput onSelectNode={jest.fn()} />);
+    const option = screen.getAllByRole("option")[1];
+    expect(screen.getByRole("combobox")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByText("Searching...")).not.toBeInTheDocument();
+    expect(Element.prototype.scrollIntoView.mock.instances).toEqual([option]);
   });
 
-  it("adds a clicked result, but not one already in the phase", () => {
+  it("adds by click or by Enter on the first result, but not a node already in the phase", () => {
     withResults();
     const onSelectNode = jest.fn();
-    render(<NodeSearchInput onSelectNode={onSelectNode} existingNodeIds={["CL/1"]} />);
-    fireEvent.click(screen.getByRole("option", { name: /T cell/ }));
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
-    expect(onSelectNode).not.toHaveBeenCalled();
+    render(<NodeSearchInput onSelectNode={onSelectNode} existingNodeIds={["CL/2"]} />);
     fireEvent.click(screen.getByRole("option", { name: /B cell/ }));
-    expect(onSelectNode).toHaveBeenCalledWith("CL/2");
+    expect(onSelectNode).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    fireEvent.click(screen.getByRole("option", { name: /T cell/ }));
+    expect(onSelectNode.mock.calls).toEqual([["CL/1"], ["CL/1"]]);
   });
 
   it("shows the failure message and no empty state when the search errored", () => {

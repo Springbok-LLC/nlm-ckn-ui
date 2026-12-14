@@ -21,7 +21,7 @@ const NodeSearchInput = ({ onSelectNode, existingNodeIds = [] }) => {
 
   const existingSet = useMemo(() => new Set(existingNodeIds), [existingNodeIds]);
 
-  // A node already in the phase stays listed but cannot be added again.
+  // A node already in the phase stays listed but is not added again.
   const handleSelect = useCallback(
     (nodeId) => {
       if (existingSet.has(nodeId)) return;
@@ -35,14 +35,14 @@ const NodeSearchInput = ({ onSelectNode, existingNodeIds = [] }) => {
     handleSelect(result._id),
   );
 
-  // Keys move the highlight without moving focus, so keep it in view.
+  // Keys move the highlight, not focus: keep it in view, also on reopening.
   // Instant: the app's smooth scrolling falls behind a held arrow key.
   const highlightedRef = useRef(null);
   useEffect(() => {
-    if (highlightedIndex >= 0) {
+    if (isOpen && highlightedIndex >= 0) {
       highlightedRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
-  }, [highlightedIndex]);
+  }, [highlightedIndex, isOpen]);
 
   return (
     <div className="node-search-input" ref={containerRef}>
@@ -60,12 +60,12 @@ const NodeSearchInput = ({ onSelectNode, existingNodeIds = [] }) => {
       <SearchAnnouncement query={query} results={results} isLoading={isLoading} error={error} />
       {isOpen && (
         <div className="node-search-dropdown">
-          {isLoading && <div className="node-search-status">Searching...</div>}
+          {isLoading && !results.length && <div className="node-search-status">Searching...</div>}
           {error && <div className="node-search-status">Search failed. Try again.</div>}
           {!isLoading && !error && results.length === 0 && query.trim() && (
             <div className="node-search-status">No results found</div>
           )}
-          {!isLoading && results.length > 0 && (
+          {results.length > 0 && (
             <div
               id={listboxId}
               role="listbox"
