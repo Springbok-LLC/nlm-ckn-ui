@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import NodeSearchInput from "./NodeSearchInput";
 
 const mockSearch = {
@@ -15,7 +15,10 @@ const mockSearch = {
   handleKeyDown: jest.fn(),
 };
 
-jest.mock("hooks", () => ({ useSearch: () => mockSearch }));
+jest.mock("hooks", () => ({
+  useSearch: () => mockSearch,
+  useSearchCombobox: jest.requireActual("hooks/useSearchCombobox").useSearchCombobox,
+}));
 jest.mock("utils", () => ({
   getCollectionColor: () => "#336699",
   getCollectionDisplayName: (name) => name,
@@ -23,8 +26,57 @@ jest.mock("utils", () => ({
 }));
 
 describe("NodeSearchInput", () => {
+  // jsdom has no scrollIntoView.
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = jest.fn();
+  });
+
   afterEach(() => {
+    delete Element.prototype.scrollIntoView;
     mockSearch.error = false;
+    mockSearch.results = [];
+    mockSearch.highlightedIndex = -1;
+  });
+
+  const withResults = () => {
+    mockSearch.results = [
+      { _id: "CL/1", label: "T cell" },
+      { _id: "CL/2", label: "B cell" },
+    ];
+  };
+
+  it("is a combobox that keeps the highlighted option in view and marks nodes already in the phase", () => {
+    withResults();
+    mockSearch.highlightedIndex = 1;
+    render(<NodeSearchInput onSelectNode={jest.fn()} existingNodeIds={["CL/2"]} />);
+
+    const input = screen.getByRole("combobox", { name: "Search for an origin node" });
+    expect(input).toHaveAttribute("aria-controls", screen.getByRole("listbox").id);
+    const [added, existing] = screen.getAllByRole("option");
+    expect(input).toHaveAttribute("aria-activedescendant", existing.id);
+    expect(added).toHaveAttribute("aria-disabled", "false");
+    expect(existing).toHaveAttribute("aria-disabled", "true");
+    expect(existing).toHaveAttribute("aria-selected", "true");
+    expect(Element.prototype.scrollIntoView.mock.instances).toEqual([existing]);
+  });
+
+  it("Enter adds the first result when none is highlighted", () => {
+    withResults();
+    const onSelectNode = jest.fn();
+    render(<NodeSearchInput onSelectNode={onSelectNode} />);
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    expect(onSelectNode).toHaveBeenCalledWith("CL/1");
+  });
+
+  it("adds a clicked result, but not one already in the phase", () => {
+    withResults();
+    const onSelectNode = jest.fn();
+    render(<NodeSearchInput onSelectNode={onSelectNode} existingNodeIds={["CL/1"]} />);
+    fireEvent.click(screen.getByRole("option", { name: /T cell/ }));
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    expect(onSelectNode).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("option", { name: /B cell/ }));
+    expect(onSelectNode).toHaveBeenCalledWith("CL/2");
   });
 
   it("shows the failure message and no empty state when the search errored", () => {
