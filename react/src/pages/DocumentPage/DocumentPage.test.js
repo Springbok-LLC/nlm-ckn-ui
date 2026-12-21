@@ -3,7 +3,12 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { fetchDocument } from "services";
 import DocumentPage from "./DocumentPage";
 
-jest.mock("react-redux", () => ({ useDispatch: () => jest.fn() }));
+// One dispatch for every render: DocumentPage lists dispatch as an effect
+// dependency, so a new function per render would re-run the fetch.
+jest.mock("react-redux", () => {
+  const dispatch = jest.fn();
+  return { useDispatch: () => dispatch };
+});
 jest.mock("services", () => ({ fetchDocument: jest.fn() }));
 jest.mock("store", () => ({ initializeGraph: jest.fn(() => ({ type: "graph/init" })) }));
 jest.mock("components/GraphWorkspace", () => () => <div data-testid="workspace" />);
