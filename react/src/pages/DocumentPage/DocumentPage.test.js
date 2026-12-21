@@ -10,8 +10,12 @@ jest.mock("react-redux", () => {
   return { useDispatch: () => dispatch };
 });
 jest.mock("services", () => ({ fetchDocument: jest.fn() }));
-jest.mock("store", () => ({ initializeGraph: jest.fn(() => ({ type: "graph/init" })) }));
-jest.mock("components/GraphWorkspace", () => () => <div data-testid="workspace" />);
+jest.mock("store", () => ({
+  initializeGraph: jest.fn(() => ({ type: "graph/init" })),
+}));
+jest.mock("components/GraphWorkspace", () => () => (
+  <div data-testid="workspace" />
+));
 
 const renderAt = (path) =>
   render(
@@ -43,6 +47,8 @@ describe("DocumentPage", () => {
     fetchDocument.mockRejectedValue(new Error("Request failed: 404 Not Found"));
     renderAt("/collections/CS/stale-key");
     expect(await screen.findByText(/Document not found/)).toBeInTheDocument();
-    expect(screen.queryByText("Loading document details...")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Loading document details..."),
+    ).not.toBeInTheDocument();
   });
 });
