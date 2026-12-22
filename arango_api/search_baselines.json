@@ -1,8 +1,8 @@
 {
   "_provenance": {
-    "etl_version": "v1.8.0-rc.9",
-    "generated_at": "2026-11-05T14:52:27Z",
-    "restored_at": "2026-11-03T15:06:51Z"
+    "etl_version": "v1.8.0-rc.13",
+    "generated_at": "2026-12-22T17:27:42Z",
+    "restored_at": "2026-12-22T17:27:01Z"
   },
   "ranks": {
     "9606": 1,
@@ -15,7 +15,7 @@
     "COPD": 1,
     "FMA:62870": 1,
     "Insulin, human": 1,
-    "KL-6": 13,
+    "KL-6": 1,
     "Krasnow Lab Human Lung Cell Atlas": 1,
     "MESH:D001249": 1,
     "NK cell": 1,
