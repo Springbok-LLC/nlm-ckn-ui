@@ -31,9 +31,11 @@ jobs:
       e2e: ${{ steps.filter.outputs.e2e }}
       presets: ${{ steps.filter.outputs.presets }}
     steps:
+      # On a pull request paths-filter lists the changed files through the API,
+      # so only push and manual runs need the working tree. Skipping it there
+      # also keeps fork code out of this job, which checkout now refuses.
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        if: github.event_name != 'pull_request_target'
       - uses: dorny/paths-filter@v3
         id: filter
         with:
