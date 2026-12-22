@@ -1366,7 +1366,6 @@ class SearchByTermQueryTestCase(TestCase):
         self.assertNotIn("is_exact_match", query)
         self.assertNotIn("sortedDocs", query)
         self.assertIn("LEVENSHTEIN_MATCH", query)
-        self.assertIn('"n-gram"', query)
 
     def test_projection_does_not_exclude_matches_on_non_label_fields(self):
         # Regression guard for the concern that the projection might drop docs
@@ -1505,10 +1504,14 @@ class SearchByTermRankingTestCase(TestCase):
         self.assertNotRegex(search, r"doc\.`(?!_search`)\w+` == norm_term")
         self.assertNotRegex(search, r"\(\s*OR|OR\s*\)|ANALYZER\(\s*,")
 
-    def test_ngram_clause_covers_tiered_fields_only(self):
-        search, _ = self._search(["label", "year"], "cell")
-        self.assertIn('doc.`label` LIKE CONCAT("%", @raw_like_term, "%")', search)
-        self.assertNotIn("doc.`year`", search)
+    def test_no_generic_ngram_substring_clause(self):
+        """Synonyms are stored as lists, so no substring match runs over every field."""
+        fields = ["label", "hasExactSynonym", "hasDbXref", "definition"]
+        for term in ("a", "KL-6", "Insulin, human"):
+            with self.subTest(term):
+                search, _ = self._search(fields, term)
+                self.assertNotIn('"n-gram"', search)
+                self.assertNotIn("@raw_like_term", search)
 
     def test_normalized_clauses_do_not_use_lower(self):
         """norm-lower and wildcard-lower clauses use the analyzer-normalized term."""

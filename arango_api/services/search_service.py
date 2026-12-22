@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 # Maximum number of search results returned by the dropdown query. The frontend
 # renders results in pages of 20 and lazy-loads more on scroll, so an unbounded
-# result set (thousands of fuzzy/n-gram matches for short terms like "K" or
+# result set (thousands of fuzzy/prefix matches for short terms like "K" or
 # "cell") is wasted work and payload. Capping here keeps the query fast.
 SEARCH_RESULT_LIMIT = 50
 
@@ -132,9 +132,10 @@ def match_reason(doc, search_term, searched_fields):
     return None
 
 
-# Length gates. A term shorter than the n-gram analyzer's ngramSize (3) is
-# too short to match as a prefix; one character longer is the shortest term
-# worth a typo-tolerant or substring match.
+# Length gates. A term shorter than the ngramSize (3) of wildcard-lower, the
+# analyzer the prefix clause runs on, is too short to match as a prefix; one
+# character longer is the shortest term worth a typo-tolerant or substring
+# match.
 PREFIX_MIN_LENGTH = 3
 FUZZY_MIN_LENGTH = PREFIX_MIN_LENGTH + 1
 
@@ -214,14 +215,6 @@ def _search_clauses(by_tier, term_length):
     if whole:
         exact = _any(whole, "doc.`{f}` == norm_term")
         clauses.append(f'BOOST(ANALYZER({exact}, "norm-lower"), {WHOLE_VALUE_BOOST})')
-    # Kept from the previous query, unboosted: today it is the only clause
-    # that finds a synonym inside a comma-joined synonym string ("KL-6",
-    # "Insulin, human"). Remove it once the ETL stores synonyms as lists
-    # (Springbok-LLC/nlm-ckn-etl#113); it is most of the query's cost.
-    every = label + synonym + identifier + text
-    if every:
-        ngram = _any(every, 'doc.`{f}` LIKE CONCAT("%", @raw_like_term, "%")')
-        clauses.append(f'ANALYZER({ngram}, "n-gram")')
     return clauses
 
 
@@ -257,8 +250,7 @@ def search_by_term(search_term, search_fields, graph):
 
     # norm-lower also strips accents, so whole-value and LIKE terms are
     # normalized with that analyzer, not LOWER(); it leaves the LIKE escapes
-    # alone. The raw term feeds only the n-gram clause, whose analyzer is
-    # case-sensitive.
+    # alone.
     query = f"""
             LET lower_term = LOWER(@search_term)
             LET norm_term = FIRST(TOKENS(@search_term, "norm-lower"))
